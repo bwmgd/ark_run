@@ -14,7 +14,10 @@ from typing import Iterable
 # =============================================================================
 # Tunable parameters (surgical knobs only; core rules stay locked)
 # =============================================================================
-ITER_NAME = "v13.0-iter6-bounty"
+ITER_NAME = "v13.0-audit-final"
+# Opportunistic bounty window. Tuned so fair-weather takes stay frequent without giving up the skilled baseline.
+OPP_WAVES = (4, 5, 7, 8)
+OPP_HP = 0.94
 
 REFRESH_COST = 1
 VOUCHER_COST = 2
@@ -28,7 +31,7 @@ CHAIN_DECAY = 0.70
 HEAD_MODULE = 1.00
 FUEL_MODULE = 0.40
 MAIN_ATK_ABSORB = 0.55
-AEGIR_BG_SYNERGY = 0.012
+AEGIR_BG_SYNERGY = 0.021
 FINITE_POOL = {1: 5, 2: 5, 3: 5, 4: 5, 5: 4, 6: 3}
 OP_PRICE = {1: 2, 2: 3, 3: 3, 4: 3, 5: 4, 6: 4}
 EQUIP_SLOTS = {1: 2, 2: 3, 3: 4, 4: 5, 5: 6}
@@ -40,9 +43,9 @@ SHOP_ODDS = {
     2: {1: 0.55, 2: 0.45},
     3: {1: 0.25, 2: 0.40, 3: 0.35},
     4: {1: 0.12, 2: 0.23, 3: 0.33, 4: 0.32},
-    5: {1: 0.04, 2: 0.10, 3: 0.18, 4: 0.26, 5: 0.24, 6: 0.18},
+    5: {1: 0.03, 2: 0.08, 3: 0.16, 4: 0.24, 5: 0.27, 6: 0.22},
 }
-PREP5_ODDS = {1: 0.03, 2: 0.07, 3: 0.14, 4: 0.22, 5: 0.28, 6: 0.26}
+PREP5_ODDS = {1: 0.02, 2: 0.05, 3: 0.12, 4: 0.20, 5: 0.31, 6: 0.30}
 COMBO_WEIGHT = 1.35
 ADV_WEIGHT = 1.45
 MECH_SHOP_WEIGHT = 1.40
@@ -56,48 +59,69 @@ SWIRE_MOD_MULT = 1.65
 SWIRE_SLOW = 0.25
 SWIRE_SHRED = 0.15
 SWIRE_ULT_SP = 16.0
-SWIRE_ULT_MULT = 11.5
+SWIRE_ULT_MULT = 12.4
 SWIRE_ULT_TARGETS = 6
 SWIRE_ULT_FRAGILE = 0.22
 SWIRE_ULT_SLOW = 0.30
 SWIRE_GOLD = 1
 SWIRE_GOLD_ELITE = 2
 
-# Mechanist overload per counted piece
-MECH_ATK_PER = 0.085
-MECH_ASPD_PER = 9.0
+# Mechanist overload per counted piece. Start from v13.0 draft; free refresh is per prep.
+MECH_ATK_PER = 0.095
+MECH_ASPD_PER = 10.0
 MECH_SHIELD = 0.15
 MECH_DUR = 8.0
 MECH_CD = 32.0
 MECH_FREE_EQ_REFRESH = 2
 
+# Strategy numbers start from the v13.0 draft. Last-round cuts compensated for cadence bugs.
+JUSTIN_MIN_GOLD = 2
+JUSTIN_MAX_GOLD = 5
+JUSTIN_HIGH_CD = 5
+GOLIATH_SHIELD_ATK = 0.22
+GAVIAL_REVIVES = 2
+GAVIAL_PERM_CAP = 0.20
+GAVIAL_RAGE_DUR = 10.0
+GAVIAL_RAGE_ATK = 0.35
+GAVIAL_RAGE_ASPD = 25.0
+DURNAR_STACKS = 5
+DURNAR_SHIELD = 0.32
+DURNAR_DUR = 12.0
+DURNAR_SLOW = 0.35
+DURNAR_FRAGILE = 0.25
+DURNAR_DEBUFF_DUR = 6.0
+QUINTUS_CD = 26.0
+QUINTUS_ARTS = 2.15
+QUINTUS_ATK = 0.64
+QUINTUS_ATK_DUR = 6.0
+
 # Star-gate weights (mechanism + numeric + bounty)
 GATE_WEIGHTS = {
-    "strike": 1.95,
-    "slash": 1.40,
-    "mod_cd": 1.15,
-    "ult_ext": 0.90,
-    "shred": 1.35,
-    "bg_sp": 1.15,
-    "atk": 1.35,
-    "aspd": 1.25,
-    "gold": 0.80,
-    "repair": 0.75,
-    "aegir": 1.05,
-    "subcov": 0.95,
-    "bounty": 0.62,
+    "strike": 2.55,
+    "slash": 1.85,
+    "mod_cd": 1.35,
+    "ult_ext": 1.10,
+    "shred": 1.72,
+    "bg_sp": 1.30,
+    "atk": 1.72,
+    "aspd": 1.48,
+    "gold": 0.70,
+    "repair": 0.70,
+    "aegir": 1.20,
+    "subcov": 1.05,
+    "bounty": 2.90,
 }
 STAGE1_STRIKE_BONUS = 2.80
 
 PROTOCOL_HP = {
-    1: {1: 1.00, 2: 0.80, 3: 0.82, 4: 0.90, 5: 0.98},
-    2: {1: 1.05, 2: 0.90, 3: 0.96, 4: 1.14, 5: 1.42},
-    3: {1: 1.10, 2: 0.98, 3: 1.10, 4: 1.44, 5: 1.48},
+    1: {1: 1.00, 2: 0.82, 3: 0.86, 4: 0.92, 5: 1.02},
+    2: {1: 1.05, 2: 0.94, 3: 0.98, 4: 1.00, 5: 1.20},
+    3: {1: 1.10, 2: 1.00, 3: 1.06, 4: 1.14, 5: 1.70},
 }
 PROTOCOL_ATK = {
-    1: {1: 1.00, 2: 0.80, 3: 0.84, 4: 0.90, 5: 1.00},
-    2: {1: 1.04, 2: 0.92, 3: 0.98, 4: 1.12, 5: 1.38},
-    3: {1: 1.08, 2: 0.98, 3: 1.08, 4: 1.38, 5: 1.44},
+    1: {1: 1.00, 2: 0.84, 3: 0.88, 4: 0.92, 5: 1.00},
+    2: {1: 1.04, 2: 0.94, 3: 1.00, 4: 0.98, 5: 1.10},
+    3: {1: 1.08, 2: 1.00, 3: 1.04, 4: 1.06, 5: 1.37},
 }
 
 ALL_COVS = ("aegir", "raid", "precision", "guard", "arcane", "agile", "converge", "support")
@@ -246,17 +270,18 @@ ENEMIES: dict[str, EnemyDef] = {
     "first_talker": EnemyDef("first_talker", "首言者", 145000, 265, 25, 640, 1.7, 4.4, 0, "phys", elite=True, boss=True, gate_dmg=20),
 }
 
-# v12.2 encounter skeleton, with roster-locked W12/W14/W15 compositions and v13 enemy stats.
-WAVES = {
-    1: [(0.5, 16.0, "slug", 7), (4.0, 17.0, "runner", 5)],
-    2: [(0.5, 18.0, "slug", 7), (3.0, 19.0, "runner", 6), (12.0, 12.5, "slider", 1)],
-    3: [(0.5, 18.0, "slug_a", 10), (4.0, 19.0, "runner_n", 5), (9.0, 16.0, "spitter", 2)],
-    4: [(0.5, 19.0, "slug_a", 11), (3.0, 20.0, "runner_n", 7), (7.0, 18.0, "spitter", 2), (11.0, 17.0, "glider", 2)],
-    5: [(0.5, 19.0, "runner_n", 10), (4.0, 19.0, "spitter", 3), (8.0, 18.0, "glider", 3), (12.0, 16.0, "slider_n", 2)],
-    6: [(0.5, 20.0, "acid_slug", 7), (3.0, 21.0, "predator", 5), (8.0, 9.0, "reaper", 1)],
-    7: [(0.5, 20.0, "acid_slug", 13), (2.5, 21.0, "predator", 10), (8.0, 18.0, "glider", 3), (12.0, 13.0, "crawler", 1)],
-    8: [(0.5, 21.0, "predator", 14), (4.0, 20.0, "spitter", 4), (7.0, 18.0, "glider", 3), (10.0, 13.5, "reaper", 1), (13.0, 16.0, "crawler", 2)],
-    9: [(0.5, 21.0, "predator", 16), (4.0, 19.0, "spitter", 4), (9.0, 14.0, "reaper", 1), (13.0, 14.0, "crawler", 2)],
+# Independent v12.2 baseline after sim_v12.py patches. Do not alias this to WAVES.
+# W1 is the original opening wave; the previous simulator started at the old W2 and shifted W2-W9.
+V12_WAVES = {
+    1: [(0.5, 14.0, "slug", 6), (6.0, 16.0, "runner", 3)],
+    2: [(0.5, 16.0, "slug", 7), (4.0, 17.0, "runner", 5)],
+    3: [(0.5, 18.0, "slug", 7), (3.0, 19.0, "runner", 6), (12.0, 12.5, "slider", 1)],
+    4: [(0.5, 18.0, "slug_a", 10), (4.0, 19.0, "runner_n", 5), (9.0, 16.0, "spitter", 2)],
+    5: [(0.5, 19.0, "slug_a", 11), (3.0, 20.0, "runner_n", 7), (7.0, 18.0, "spitter", 2), (11.0, 17.0, "glider", 2)],
+    6: [(0.5, 19.0, "runner_n", 10), (4.0, 19.0, "spitter", 3), (8.0, 18.0, "glider", 3), (12.0, 16.0, "slider_n", 2)],
+    7: [(0.5, 20.0, "acid_slug", 12), (3.0, 21.0, "predator", 9), (11.0, 12.0, "reaper", 1)],
+    8: [(0.5, 20.0, "acid_slug", 13), (2.5, 21.0, "predator", 10), (8.0, 18.0, "glider", 3), (12.0, 13.0, "crawler", 1)],
+    9: [(0.5, 21.0, "predator", 14), (4.0, 20.0, "spitter", 4), (7.0, 18.0, "glider", 3), (10.0, 13.5, "reaper", 1), (13.0, 16.0, "crawler", 2)],
     10: [(0.5, 21.0, "predator_n", 20), (3.0, 20.0, "spitter_n", 5), (10.0, 15.0, "piercer", 1)],
     11: [(0.5, 22.0, "predator_n", 24), (4.0, 21.0, "glider_n", 6), (10.0, 16.0, "founder", 2)],
     12: [(0.5, 22.0, "predator_n", 24), (3.0, 21.0, "spitter_n", 5), (8.0, 16.0, "piercer", 2), (14.0, 15.0, "founder", 1)],
@@ -264,6 +289,27 @@ WAVES = {
     14: [(0.5, 22.0, "tide_swarm", 34), (4.0, 21.0, "glider_n", 5), (8.0, 18.0, "piercer_n", 2), (12.0, 17.0, "founder", 1)],
     15: [(1.0, 1.5, "first_talker", 1), (4.0, 38.0, "tide_swarm", 32), (8.0, 34.0, "spitter_n", 6), (10.0, 32.0, "glider_n", 5), (14.0, 30.0, "piercer_n", 2), (20.0, 21.0, "founder", 1)],
 }
+V12_WAVE_DUR = {1: 20.0, 2: 22.0, 3: 25.0, 4: 24.0, 5: 25.0, 6: 26.0, 7: 26.0, 8: 28.0, 9: 28.0, 10: 28.0, 11: 30.0, 12: 30.0, 13: 30.0, 14: 30.0, 15: 50.0}
+
+# v13.0 keeps the v12.2 wave table. W12/W14/W15 stay locked to the same compositions.
+WAVES = {
+    1: [(0.5, 14.0, "slug", 6), (6.0, 16.0, "runner", 3)],
+    2: [(0.5, 16.0, "slug", 7), (4.0, 17.0, "runner", 5)],
+    3: [(0.5, 18.0, "slug", 7), (3.0, 19.0, "runner", 6), (12.0, 12.5, "slider", 1)],
+    4: [(0.5, 18.0, "slug_a", 10), (4.0, 19.0, "runner_n", 5), (9.0, 16.0, "spitter", 2)],
+    5: [(0.5, 19.0, "slug_a", 11), (3.0, 20.0, "runner_n", 7), (7.0, 18.0, "spitter", 2), (11.0, 17.0, "glider", 2)],
+    6: [(0.5, 19.0, "runner_n", 10), (4.0, 19.0, "spitter", 3), (8.0, 18.0, "glider", 3), (12.0, 16.0, "slider_n", 2)],
+    7: [(0.5, 20.0, "acid_slug", 12), (3.0, 21.0, "predator", 9), (11.0, 12.0, "reaper", 1)],
+    8: [(0.5, 20.0, "acid_slug", 13), (2.5, 21.0, "predator", 10), (8.0, 18.0, "glider", 3), (12.0, 13.0, "crawler", 1)],
+    9: [(0.5, 21.0, "predator", 14), (4.0, 20.0, "spitter", 4), (7.0, 18.0, "glider", 3), (10.0, 13.5, "reaper", 1), (13.0, 16.0, "crawler", 2)],
+    10: [(0.5, 21.0, "predator_n", 20), (3.0, 20.0, "spitter_n", 5), (10.0, 15.0, "piercer", 1)],
+    11: [(0.5, 22.0, "predator_n", 24), (4.0, 21.0, "glider_n", 6), (10.0, 16.0, "founder", 2)],
+    12: [(0.5, 22.0, "predator_n", 24), (3.0, 21.0, "spitter_n", 5), (8.0, 16.0, "piercer", 2), (14.0, 15.0, "founder", 1)],
+    13: [(0.5, 22.0, "tide_swarm", 30), (3.0, 21.0, "spitter_n", 6), (6.0, 20.0, "glider_n", 6), (10.0, 16.0, "piercer_n", 2)],
+    14: [(0.5, 22.0, "tide_swarm", 34), (4.0, 21.0, "glider_n", 5), (8.0, 18.0, "piercer_n", 2), (12.0, 17.0, "founder", 1)],
+    15: [(1.0, 1.5, "first_talker", 1), (4.0, 38.0, "tide_swarm", 32), (8.0, 34.0, "spitter_n", 6), (10.0, 32.0, "glider_n", 5), (14.0, 30.0, "piercer_n", 2), (20.0, 21.0, "founder", 1)],
+}
+WAVE_DUR = {1: 20.0, 2: 22.0, 3: 25.0, 4: 24.0, 5: 25.0, 6: 26.0, 7: 26.0, 8: 28.0, 9: 28.0, 10: 28.0, 11: 30.0, 12: 30.0, 13: 30.0, 14: 30.0, 15: 50.0}
 PREP_AFTER = {3, 6, 9, 12, 14}
 PILLAR_WAVES = {5, 8, 11, 14}
 
@@ -289,6 +335,16 @@ def arts_dmg(atk: float, res: float, shred: float = 0.0, frag: float = 0.0, igno
 def wave_total_hp(wave: int, plv: int) -> float:
     hm, _ = protocol_mult(plv, stage_of(wave))
     return sum(ENEMIES[eid].hp * hm * cnt for _, _, eid, cnt in WAVES[wave])
+
+
+def wave_composition_diff() -> list[str]:
+    diffs = []
+    for w in range(1, 16):
+        if list(WAVES[w]) != list(V12_WAVES[w]):
+            diffs.append(f"W{w}: {WAVES[w]} != {V12_WAVES[w]}")
+        if WAVE_DUR[w] != V12_WAVE_DUR[w]:
+            diffs.append(f"W{w} dur: {WAVE_DUR[w]} != {V12_WAVE_DUR[w]}")
+    return diffs
 
 
 def check_wave_monotonicity() -> bool:
@@ -418,19 +474,38 @@ def arrange_board(
             rem = rem_ok or rem
         if not rem:
             break
-        nxt = max(rem, key=lambda n: fuel_prio.get(n.op_id, 20) + (12 if n.elite else 0))
+        def fuel_key(n: Unit) -> float:
+            score = fuel_prio.get(n.op_id, 20) + (12 if n.elite else 0)
+            # Skilled play leaves high-multiplier casters in the backline.
+            if mode == "skilled" and OPS[n.op_id].bg_mult >= 16:
+                score -= 28
+            return score
+        nxt = max(rem, key=fuel_key)
         chain[-1].eats = nxt.uid
         chain.append(nxt)
         used.add(nxt.uid)
 
     if mode == "shared" and len(units) >= 3:
-        # Two eaters share the same fuel target; cycles allowed.
-        others = [n for n in units if n.uid != head.uid]
-        if len(others) >= 2:
-            others[0].eats = others[1].uid
-            others[1].eats = others[0].uid
-            if head.eats is None:
-                head.eats = others[0].uid
+        # Keep the skilled main chain, then add a real shared-fuel pair and a background cycle.
+        chained = {n.uid for n in chain}
+        spare = [n for n in units if n.uid not in chained]
+        spare.sort(key=lambda n: (n.row, n.col))
+        if len(spare) >= 3:
+            fuel = max(spare, key=lambda n: fuel_prio.get(n.op_id, 20) + (12 if n.elite else 0) + OPS[n.op_id].tier)
+            eaters = [n for n in spare if n.uid != fuel.uid]
+            eaters[0].eats = fuel.uid
+            eaters[1].eats = fuel.uid
+            fuel.eats = None
+            rest = eaters[2:]
+            if len(rest) >= 2:
+                rest[0].eats = rest[1].uid
+                rest[1].eats = rest[0].uid
+        elif len(units) >= 3:
+            fuel = chain[-1]
+            others = [n for n in units if n.uid != fuel.uid and n.uid != head.uid]
+            if len(others) >= 2:
+                others[0].eats = fuel.uid
+                others[1].eats = fuel.uid
     return units, head.uid
 
 
@@ -557,8 +632,27 @@ def run_coupled_e2e(
     boss_ttk = -1.0
     failed_wave = 0
     goliath_healed = 0
-    justin_skip = False
+    justin_cd_stages = 0
+    justin_blocked = False
     gavial_perm = 0.0
+    stage_cursor = 0
+    stage_revives = 0
+    stage_m3 = 0
+    gavial_used_stage = False
+    durnar_used_stage = False
+    justin_used_stage = False
+    sublime_used_stage = 0
+    merge_event_prep = False
+    mech_gift_prep = 0
+    mech_gift_done_prep = 0
+    mech_free_refreshes = 0
+    mech_gifts = 0
+    justin_triggers = 0
+    gavial_triggers = 0
+    durnar_triggers = 0
+    aegir_stack_events = 0
+    myrtle_stage_events = 0
+    wave_flow = []
     dmg = {"melee": 0.0, "module": 0.0, "bg": 0.0, "raid_clone": 0.0}
     wave_timeouts_detail = []
     s1_fail = False
@@ -573,7 +667,7 @@ def run_coupled_e2e(
         total_gold += n
 
     def owned_list() -> list[tuple[str, bool]]:
-        out = [(oid, True) for oid in owned_elites] + [(oid, False) for oid in owned_base]
+        out = [(oid, True) for oid in sorted(owned_elites)] + [(oid, False) for oid in sorted(owned_base)]
         out.extend(bench)
         return out
 
@@ -616,22 +710,25 @@ def run_coupled_e2e(
             pool["skadi_dup"] = 0
 
     def add_equip(eid: str) -> bool:
-        nonlocal unique_viol
+        nonlocal unique_viol, merge_event_prep
         if no_equips or (ban_equips and eid in ban_equips):
             return False
         if eid in COMBO_EQ:
             equips[eid] = 3
+            merge_event_prep = True
             return True
         eq = EQUIPS[eid]
         if eq.partner and eq.partner in equips:
             del equips[eq.partner]
             equips[eq.result] = 3
+            merge_event_prep = True
             return True
         if eid in equips:
             if eid in UNIQUE_EQ:
                 return False
             if equips[eid] == 1:
                 equips[eid] = 2
+                merge_event_prep = True
                 return True
             return False
         if len(equips) < EQUIP_SLOTS[shop_lv]:
@@ -713,7 +810,7 @@ def run_coupled_e2e(
         if oid == "__voucher__":
             if gold >= VOUCHER_COST and active_covs:
                 gold -= VOUCHER_COST
-                top = max(active_covs, key=lambda c: stacks[c])
+                top = max(sorted(active_covs), key=lambda c: stacks[c])
                 stacks[top] += 3
                 return True
             return False
@@ -757,8 +854,11 @@ def run_coupled_e2e(
 
     def shop_ai(prep_idx: int) -> None:
         nonlocal gold, refreshes, shop_lv, finale
+        nonlocal merge_event_prep, mech_gift_prep, mech_free_refreshes
         add_gold(PREP_GOLD[prep_idx])
         shop_lv = min(5, prep_idx + 1)
+        merge_event_prep = False
+        mech_gift_prep = prep_idx
         if prep_idx == 5:
             finale = True
 
@@ -854,7 +954,7 @@ def run_coupled_e2e(
                 return (5,)
 
             def has_damage_core() -> bool:
-                ids = list(owned_elites) + list(owned_base) + [b for b, _ in bench]
+                ids = sorted(owned_elites) + sorted(owned_base) + [b for b, _ in bench]
                 return any(OPS[o].atk >= 80 or OPS[o].mod_type == "arts" for o in ids if o in OPS)
 
             def buy_operators() -> None:
@@ -881,17 +981,7 @@ def run_coupled_e2e(
 
             def buy_equipment() -> None:
                 nonlocal gold
-                # Mechanist free equipment refreshes happen after the board is filled.
                 local_eq = list(offers_eq)
-                if strat_id == "mechanist" and fielded_count() >= min(DEPLOY_CAP[shop_lv], 3):
-                    for _ in range(MECH_FREE_EQ_REFRESH):
-                        local_eq = draw_equips(shop_lv)
-                        for eid in list(local_eq):
-                            eq = EQUIPS[eid]
-                            if gold >= eq.cost and (eq.partner in equips or eid not in equips or (eid not in UNIQUE_EQ and equips.get(eid) == 1)):
-                                if add_equip(eid):
-                                    gold -= eq.cost
-                                    _maybe_mech_gift()
                 if (sell_probe or mode == "skilled") and len(equips) >= EQUIP_SLOTS[shop_lv]:
                     if any(EQUIPS[e].partner in equips for e in local_eq if e in EQUIPS):
                         sell_worst_equip()
@@ -937,18 +1027,36 @@ def run_coupled_e2e(
                     break
                 buy_op(oid)
         try_merge()
+        _maybe_mech_gift()
+        # Mechanist: exactly 2 free equipment-only refreshes per prep, after the paid shop loop.
+        if strat_id == "mechanist":
+            for _ in range(MECH_FREE_EQ_REFRESH):
+                mech_free_refreshes += 1
+                free_eq = draw_equips(shop_lv)
+                for eid in free_eq:
+                    if eid not in EQUIPS:
+                        continue
+                    eq = EQUIPS[eid]
+                    want = (
+                        (eq.partner and eq.partner in equips)
+                        or (eid in equips and equips[eid] == 1 and eid not in UNIQUE_EQ and not eq.partner)
+                        or eid in ("tea", "drum", "m3_cocoon", "aegir_bld", "force_fld", "merc_badge", "gloves", "hammer", "beak", "xbow")
+                        or len(equips) < EQUIP_SLOTS[shop_lv]
+                    )
+                    if want and gold >= eq.cost and add_equip(eid):
+                        gold -= eq.cost
+                        _maybe_mech_gift()
+        _maybe_mech_gift()
 
     def _maybe_mech_gift() -> None:
+        nonlocal mech_gifts, mech_gift_done_prep
         if strat_id != "mechanist":
             return
-        # Gift once per prep when a Lv2 or combo exists and gift not yet given this prep.
-        if getattr(_maybe_mech_gift, "prep_token", None) == shop_lv and getattr(_maybe_mech_gift, "given", False):
+        # Gift only when this prep newly created a Lv2 or ultimate merge, once per prep.
+        if (not merge_event_prep) or mech_gift_done_prep == mech_gift_prep:
             return
-        made = any(v >= 2 for k, v in equips.items()) or any(k in COMBO_EQ for k in equips)
-        if not made:
-            return
-        _maybe_mech_gift.given = True  # type: ignore[attr-defined]
-        _maybe_mech_gift.prep_token = shop_lv  # type: ignore[attr-defined]
+        mech_gift_done_prep = mech_gift_prep
+        mech_gifts += 1
         max_t = 5 if shop_lv >= 5 else shop_lv
         cands = [eid for eid, eq in EQUIPS.items() if eq.tier == max_t or eq.tier == shop_lv]
         if not cands:
@@ -992,11 +1100,15 @@ def run_coupled_e2e(
         if wave <= 6 and gate_atk < 0.10:
             prefer = ["atk", "shred", "strike", "slash", "aspd", "aegir", "mod_cd", "bg_sp", "subcov", "ult_ext", "repair", "gold", "bounty"]
         if mode == "opportunistic":
-            # 顺风择机：仅在波 4/7 清场后、蓝门仍高且已有精锐时，把悬赏压到非尖峰的下一波。
+            # 顺风择机：非 Boss 前夕、蓝门安全、有精锐或高战力时接悬赏；若另一扇是核心输出门且蓝门未满，则先拿强化。
             elites_ready = len(owned_elites) + (1 if skadi_elite else 0) >= 1
-            if "bounty" in options and blue_hp >= max_blue * 0.90 and wave in (4, 7) and elites_ready:
-                return "bounty"
+            power_ready = elites_ready or board_power >= 0.80
+            safe_hp = blue_hp >= max_blue * OPP_HP
+            # 非 Boss 前夕：波 11/13 的门通向尖峰波与 Boss 前夜，顺风也不接。
+            fair_wave = wave in OPP_WAVES
             other = [k for k in options if k != "bounty"] or options
+            if "bounty" in options and safe_hp and power_ready and fair_wave:
+                return "bounty"
             return min(other, key=lambda k: prefer.index(k) if k in prefer else 99)
         if mode == "novice":
             return rng.choice(options)
@@ -1042,7 +1154,10 @@ def run_coupled_e2e(
 
     def simulate_wave(wave: int, bounty: bool) -> bool:
         nonlocal blue_hp, kill_counter, boss_ttk, timeouts, failed_wave, s1_fail, gold, total_gold
-        nonlocal gavial_perm, justin_skip, goliath_healed, bounty_kills
+        nonlocal gavial_perm, justin_cd_stages, justin_blocked, goliath_healed, bounty_kills
+        nonlocal stage_cursor, stage_revives, stage_m3, gavial_used_stage, durnar_used_stage
+        nonlocal justin_used_stage, sublime_used_stage, justin_triggers, gavial_triggers
+        nonlocal durnar_triggers, aegir_stack_events, myrtle_stage_events
         stage = stage_of(wave)
         hm, am = protocol_mult(protocol_lv, stage)
         if bounty:
@@ -1061,8 +1176,21 @@ def run_coupled_e2e(
         aegir_on = "aegir" in active
         sacrifice = cov_cnt.get("aegir", 0) >= 5
 
-        # Aegir devour stacks
-        if aegir_on:
+        new_stage = stage != stage_cursor
+        apply_stacks = new_stage
+        if new_stage:
+            stage_cursor = stage
+            gavial_used_stage = False
+            durnar_used_stage = False
+            justin_used_stage = False
+            sublime_used_stage = 0
+            justin_blocked = justin_cd_stages > 0
+            if justin_cd_stages > 0:
+                justin_cd_stages -= 1
+
+        # Aegir devour stacks settle once at stage start. Prep 5 rebuilds the board without restacking.
+        if apply_stacks and aegir_on:
+            aegir_stack_events += 1
             for uid in info["main_chain"]:
                 u = next(x for x in units if x.uid == uid)
                 if "aegir" in OPS[u.op_id].covenants:
@@ -1134,10 +1262,11 @@ def run_coupled_e2e(
         has_specter = any(node[uid].op_id == "specter" for uid in info["main_chain"])
         has_gravel = any(node[uid].op_id == "gravel" for uid in info["main_chain"])
         has_myrtle_dev = any(node[uid].op_id == "myrtle" for uid in info["main_chain"])
-        if has_myrtle_dev:
+        if apply_stacks and has_myrtle_dev:
+            myrtle_stage_events += 1
             add_gold(1)
             if active:
-                stacks[max(active, key=lambda c: stacks[c])] += 1
+                stacks[max(sorted(active), key=lambda c: stacks[c])] += 1
 
         max_hp = 600.0 * (SKADI_ELITE_STAT_MULT if skadi_elite else 1.0)
         hp_m = 1.0 + aura + eq_hp
@@ -1157,7 +1286,14 @@ def run_coupled_e2e(
             base_atk *= 1.20
             sp_rate += 0.18
 
-        revives = m3
+        if new_stage:
+            stage_revives = m3
+            stage_m3 = m3
+        elif wave == 15 and m3 > stage_m3:
+            # Prep 5 may add newly bought M3 charges, and must not refill spent stage-5 revives.
+            stage_revives += m3 - stage_m3
+            stage_m3 = m3
+        revives = stage_revives
         alive = True
         redeploy = 0.0
         ult_t = 0.0
@@ -1166,11 +1302,12 @@ def run_coupled_e2e(
         mech_t = 0.0
         mech_cd = 0.0
         goliath_cd = 0.0
-        gavial_used = False
-        durnar_used = False
+        gavial_used = gavial_used_stage
+        durnar_used = durnar_used_stage
         quintus_cd = 0.0
-        justin_used_stage = False
-        sublime_used = 0
+        quintus_t = 0.0
+        gavial_t = 0.0
+        sublime_used = sublime_used_stage
         lock_t = 0.0
         lock_cd = 0.0
         medkit_used = False
@@ -1237,25 +1374,17 @@ def run_coupled_e2e(
                     stacks["aegir"] += 1
 
         def sublime() -> None:
-            nonlocal sublime_used
+            nonlocal sublime_used, sublime_used_stage
             if not sacrifice or sublime_used >= 3:
                 return
             sublime_used += 1
+            sublime_used_stage = sublime_used
             gain = 0
             for uid in info["main_chain"]:
                 u = node[uid]
                 if "aegir" in OPS[u.op_id].covenants:
                     gain += OPS[u.op_id].tier
             stacks["aegir"] += gain
-
-        # Justin active from wave 4
-        if strat_id == "justin" and wave >= 4 and not justin_skip:
-            got = rng.randint(2, 3)
-            add_gold(got)
-            justin_used_stage = True
-            justin_skip = got >= 3
-        elif strat_id == "justin":
-            justin_skip = False
 
         while (sp_i < len(spawn) or enemies) and t < limit + 20.0:
             if (not timed_out) and t >= limit and enemies:
@@ -1285,6 +1414,10 @@ def run_coupled_e2e(
                 quintus_cd = max(0.0, quintus_cd - DT)
             if train_t > 0:
                 train_t = max(0.0, train_t - DT)
+            if gavial_t > 0:
+                gavial_t = max(0.0, gavial_t - DT)
+            if quintus_t > 0:
+                quintus_t = max(0.0, quintus_t - DT)
             if raid_t > 0:
                 raid_t = max(0.0, raid_t - DT)
             if raid_cd > 0:
@@ -1315,6 +1448,11 @@ def run_coupled_e2e(
                 aspd += MECH_ASPD_PER * mech_pieces
             if ult_t > 0:
                 atk_pct += 0.90
+            if gavial_t > 0:
+                atk_pct += GAVIAL_RAGE_ATK
+                aspd += GAVIAL_RAGE_ASPD
+            if quintus_t > 0:
+                atk_pct += QUINTUS_ATK
             if strat_id == "mechanist" and mech_cd <= 0 and alive and enemies:
                 mech_t = MECH_DUR
                 mech_cd = MECH_CD
@@ -1327,32 +1465,46 @@ def run_coupled_e2e(
                 if goliath_healed < 4 and blue_hp < max_blue:
                     blue_hp += 1
                     goliath_healed += 1
+            if strat_id == "justin" and stage >= 2 and (not justin_used_stage) and (not justin_blocked) and t >= 5.0:
+                justin_used_stage = True
+                justin_triggers += 1
+                got = rng.randint(JUSTIN_MIN_GOLD, JUSTIN_MAX_GOLD)
+                add_gold(got)
+                justin_cd_stages = 1 if got >= JUSTIN_HIGH_CD else 0
             if strat_id == "gavial" and (not gavial_used) and alive and skadi_hp < max_hp * 0.55:
                 gavial_used = True
+                gavial_used_stage = True
+                gavial_triggers += 1
                 skadi_hp = min(max_hp, skadi_hp + max_hp * 0.30)
-                revives += 1
-                atk_pct += 0.35
-                aspd += 25
-                gavial_perm = min(0.15, gavial_perm + 0.05)
+                revives += GAVIAL_REVIVES
+                stage_revives = revives
+                gavial_t = GAVIAL_RAGE_DUR
+                gavial_perm = min(GAVIAL_PERM_CAP, gavial_perm + 0.05)
             if strat_id == "durnar" and (not durnar_used) and enemies:
                 durnar_used = True
-                shield = max(shield, max_hp * 0.32)
-                train_t = 12.0
-                for c in list(active) + ["aegir"]:
-                    stacks[c] += 5
+                durnar_used_stage = True
+                durnar_triggers += 1
+                shield = max(shield, max_hp * DURNAR_SHIELD)
+                train_t = DURNAR_DUR
+                for e in enemies:
+                    e.slow = max(e.slow, DURNAR_SLOW)
+                    e.slow_t = max(e.slow_t, DURNAR_DEBUFF_DUR)
+                    e.fragile = max(e.fragile, DURNAR_FRAGILE)
+                    e.fragile_t = max(e.fragile_t, DURNAR_DEBUFF_DUR)
+                for c in sorted(active) + ["aegir"]:
+                    stacks[c] += DURNAR_STACKS
             if strat_id == "quintus" and quintus_cd <= 0 and enemies:
-                quintus_cd = 24.0
+                quintus_cd = QUINTUS_CD
                 roll = rng.random()
                 if roll < 0.34 and bg_sp:
                     uid = rng.choice(list(bg_sp))
                     bg_sp[uid] = OPS[node[uid].op_id].bg_sp
                 elif roll < 0.67:
                     for e in enemies[:6]:
-                        e.hp -= arts_dmg(base_atk * 2.2, e.edef.res, e.res_shred, e.fragile)
+                        e.hp -= arts_dmg(base_atk * QUINTUS_ARTS, e.edef.res, e.res_shred, e.fragile)
                         dmg["bg"] += base_atk * 0.4
                 else:
-                    ult_t = max(ult_t, 6.0)
-                    atk_pct += 0.70
+                    quintus_t = QUINTUS_ATK_DUR
 
             if alive and ult_sp >= 30.0 and ult_t <= 0:
                 ult_sp = 0.0
@@ -1360,7 +1512,7 @@ def run_coupled_e2e(
                 raid_cd = 0.0
 
             if strat_id == "goliath" and shield > 0:
-                atk_pct += 0.22
+                atk_pct += GOLIATH_SHIELD_ATK
             interval = 1.1 / ((100.0 + min(200.0, aspd)) / 100.0)
             cur_atk = base_atk * (1.0 + atk_pct) + inspire
             cur_def = base_def * (2.0 if ult_t > 0 else 1.0)
@@ -1447,10 +1599,11 @@ def run_coupled_e2e(
                                 gain_stack("guard", 2)
                             elif revives > 0:
                                 revives -= 1
+                                stage_revives = revives
                                 skadi_hp = cur_max
                                 sublime()
                                 if strat_id == "gavial":
-                                    gavial_perm = min(0.15, gavial_perm + 0.05)
+                                    gavial_perm = min(GAVIAL_PERM_CAP, gavial_perm + 0.05)
                                 if has_gravel:
                                     shield = max(shield, cur_max * 0.45)
                             else:
@@ -1664,7 +1817,7 @@ def run_coupled_e2e(
                         bounty_kills += 1
                         add_gold(4)
                         if active:
-                            stacks[max(active, key=lambda c: stacks[c])] += 6
+                            stacks[max(sorted(active), key=lambda c: stacks[c])] += 6
                     if e.edef.boss and boss_spawn_t >= 0:
                         boss_ttk = t - boss_spawn_t
                 elif e.y <= 0:
@@ -1691,8 +1844,10 @@ def run_coupled_e2e(
                 failed_wave = wave
                 if wave <= 3:
                     s1_fail = True
+                stage_revives = revives
                 return False
             t += DT
+        stage_revives = revives
         return True
 
     # ----- run waves -----
@@ -1702,7 +1857,19 @@ def run_coupled_e2e(
             shop_ai({4: 1, 7: 2, 10: 3, 13: 4}[wave])
         if wave == 15:
             shop_ai(5)
+        blue_before = blue_hp
         ok = simulate_wave(wave, pending_bounty)
+        leak = max(0, blue_before - blue_hp)
+        timed = wave in wave_timeouts_detail
+        tension = leak + (8.0 if timed else 0.0) + (12.0 if not ok else 0.0)
+        wave_flow.append({
+            "wave": wave,
+            "fail": 0 if ok else 1,
+            "leak": leak,
+            "timeout": 1 if timed else 0,
+            "tension": tension,
+            "blue_after": max(0, blue_hp),
+        })
         pending_bounty = False
         if not ok:
             break
@@ -1738,6 +1905,14 @@ def run_coupled_e2e(
         "refreshes": refreshes,
         "bounty_takes": bounty_takes,
         "bounty_kills": bounty_kills,
+        "justin_triggers": justin_triggers,
+        "gavial_triggers": gavial_triggers,
+        "durnar_triggers": durnar_triggers,
+        "mech_free_refreshes": mech_free_refreshes,
+        "mech_gifts": mech_gifts,
+        "aegir_stack_events": aegir_stack_events,
+        "myrtle_stage_events": myrtle_stage_events,
+        "wave_flow": list(wave_flow),
         "dmg_shares": {k: v / tot for k, v in dmg.items()},
         "mode": mode,
         "strat": strat_id,
