@@ -73,7 +73,36 @@ def summarize(runs):
         "raid": 100.0 * statistics.mean(r["dmg_shares"]["raid_clone"] for r in runs),
         "bounty_takes": statistics.mean(r.get("bounty_takes", 0) for r in runs),
         "bounty_kills": statistics.mean(r.get("bounty_kills", 0) for r in runs),
+        "justin": statistics.mean(r.get("justin_triggers", 0) for r in runs),
+        "gavial": statistics.mean(r.get("gavial_triggers", 0) for r in runs),
+        "durnar": statistics.mean(r.get("durnar_triggers", 0) for r in runs),
+        "mech_free": statistics.mean(r.get("mech_free_refreshes", 0) for r in runs),
+        "mech_gift": statistics.mean(r.get("mech_gifts", 0) for r in runs),
+        "aegir_events": statistics.mean(r.get("aegir_stack_events", 0) for r in runs),
     }
+
+
+def wave_curve(runs):
+    reached = {w: 0 for w in range(1, 16)}
+    fails = {w: 0 for w in range(1, 16)}
+    leaks = {w: [] for w in range(1, 16)}
+    tens = {w: [] for w in range(1, 16)}
+    for r in runs:
+        for row in r.get("wave_flow", []):
+            w = row["wave"]
+            reached[w] += 1
+            fails[w] += row["fail"]
+            leaks[w].append(row["leak"])
+            tens[w].append(row["tension"])
+    curve = {}
+    for w in range(1, 16):
+        curve[w] = {
+            "reach": reached[w],
+            "fail": 100.0 * fails[w] / reached[w] if reached[w] else 0.0,
+            "leak": statistics.mean(leaks[w]) if leaks[w] else 0.0,
+            "tension": statistics.mean(tens[w]) if tens[w] else 0.0,
+        }
+    return curve
 
 
 def run_all(n_strat: int, n_ab: int, n_arch: int, n_mode: int, workers: int, seed0: int = 13000) -> dict:
@@ -105,6 +134,12 @@ def run_all(n_strat: int, n_ab: int, n_arch: int, n_mode: int, workers: int, see
             "max": max(wrs),
         }
     out["matrix"] = matrix
+    lv3_skilled = []
+    for sid in STRATS:
+        lv3_skilled.extend(grouped[(3, sid)])
+    out["wave_curve"] = {plv: wave_curve([r for sid in STRATS for r in grouped[(plv, sid)]]) for plv in (1, 2, 3)}
+    out["s5_hp_ratio"] = sim.wave_total_hp(15, 3) / sim.wave_total_hp(15, 2)
+    out["s5_climb"] = sim.wave_total_hp(15, 3) / sim.wave_total_hp(14, 3)
 
     # Equipment A/B on Lv3
     ab = {}
@@ -119,7 +154,8 @@ def run_all(n_strat: int, n_ab: int, n_arch: int, n_mode: int, workers: int, see
     ab["full"] = summarize(pmap(full_jobs, workers))
     for name, eq in EQ_CASES:
         jobs = [
-            (sid, 3, 52000 + EQ_CASES.index((name, eq)) * 1000 + i * 100 + k, {"mode": "skilled", "no_equips": True, "start_equips": eq})
+            # 与无装基线共用种子，避免把抽样波动误判成单件装备负收益
+            (sid, 3, 50000 + i * 100 + k, {"mode": "skilled", "no_equips": True, "start_equips": eq})
             for i, sid in enumerate(STRATS) for k in range(n_ab)
         ]
         s = summarize(pmap(jobs, workers))
@@ -134,8 +170,10 @@ def run_all(n_strat: int, n_ab: int, n_arch: int, n_mode: int, workers: int, see
     acq = {}
     for name, _eq in EQ_CASES:
         have = [r for r in lv3_runs if name in r["final_equips"]]
+        lv2 = [r for r in have if r["final_equips"].get(name, 0) >= 2]
         acq[name] = {
             "own": 100.0 * len(have) / len(lv3_runs) if lv3_runs else 0.0,
+            "lv2": 100.0 * len(lv2) / len(have) if have else 0.0,
             "cond": 100.0 * sum(1 for r in have if r["cleared"]) / len(have) if have else 0.0,
         }
     out["equip_ab"] = ab
@@ -173,7 +211,7 @@ def run_all(n_strat: int, n_ab: int, n_arch: int, n_mode: int, workers: int, see
     out["modes"] = modes
 
     # Sell probe
-    sell_jobs = [(STRATS[i % 6], 3, 99000 + i, {"mode": "skilled", "sell_probe": True}) for i in range(max(30, n_mode))]
+    sell_jobs = [(STRATS[i % 6], 3, 99000 + i, {"mode": "skilled", "sell_probe": True}) for i in range(max(120, n_mode))]
     sell_runs = pmap(sell_jobs, workers)
     out["sell"] = {
         "profit_events": sum(r["sell_profit_events"] for r in sell_runs),
@@ -247,6 +285,28 @@ def gate_report(out: dict) -> list[tuple[str, bool, str]]:
     rows.append(("Dual Skadi no supermodel", dual_ok, f"wr={dual['wr']:.1f} melee={dual['melee']:.1f}"))
     rows.append(("Shared devour no supermodel", shared_ok, f"wr={shared['wr']:.1f} bg={shared['bg']:.1f}"))
     rows.append(("Sell arbitrage profit events = 0", out["sell"]["profit_events"] == 0, str(out["sell"]["profit_events"])))
+
+    curve = out["wave_curve"][3]
+    w15_fail = curve[15]["fail"]
+    w15_tens = curve[15]["tension"]
+    spike_fail = max(curve[12]["fail"], curve[14]["fail"])
+    spike_tens = max(curve[12]["tension"], curve[14]["tension"])
+    climax = (w15_fail + 1e-9 >= spike_fail) or (w15_tens + 1e-9 >= spike_tens)
+    inverted = curve[12]["fail"] > w15_fail + 3.0 and curve[12]["tension"] > w15_tens + 0.5
+    rows.append(("W15 Boss is the climax", climax and not inverted, f"fail W12/W14/W15={curve[12]['fail']:.1f}/{curve[14]['fail']:.1f}/{w15_fail:.1f} tens={curve[12]['tension']:.2f}/{curve[14]['tension']:.2f}/{w15_tens:.2f}"))
+    rows.append(("Lv3 S5 HP >= Lv2 S5 +20%", out["s5_hp_ratio"] >= 1.20, f"{out['s5_hp_ratio']:.3f}"))
+    rows.append(("Lv3 S4 to S5 climb", out["s5_climb"] >= 1.35, f"{out['s5_climb']:.3f}"))
+    ttk = out["matrix"][3]["_summary"]
+    ttks = [out["matrix"][3][sid]["ttk"] for sid in STRATS if out["matrix"][3][sid]["ttk"] > 0]
+    ttk_avg = statistics.mean(ttks) if ttks else -1
+    rows.append(("Lv3 Boss TTK 40-50s", 40.0 <= ttk_avg <= 50.0, f"{ttk_avg:.1f}"))
+    opp_takes = out["modes"][3]["opportunistic"]["bounty_takes"]
+    rows.append(("Opportunistic Lv3 takes >= 0.5", opp_takes >= 0.5, f"{opp_takes:.3f}"))
+    uniq_lv2 = []
+    for name, _eq in EQ_CASES:
+        if name in sim.UNIQUE_EQ and out["equip_acq"][name]["lv2"] > 0:
+            uniq_lv2.append(name)
+    rows.append(("Unique equip Lv2 rate = 0", not uniq_lv2, ",".join(uniq_lv2) or "0"))
     return rows
 
 
@@ -273,11 +333,16 @@ def main():
     print(f"  none wr={base['wr']:.1f} ttk={base['ttk']:.1f}")
     for name, _ in EQ_CASES:
         s = out["equip_ab"][name]
-        print(f"  {name:12s} wr={s['wr']:5.1f} dWR={s['d_wr']:+5.1f} ttk={s['ttk']:.1f} dTTK={s['d_ttk']:+5.1f} pos={s['positive']}")
+        acq = out["equip_acq"][name]
+        print(f"  {name:12s} wr={s['wr']:5.1f} dWR={s['d_wr']:+5.1f} ttk={s['ttk']:.1f} dTTK={s['d_ttk']:+5.1f} pos={s['positive']} own={acq['own']:.1f} lv2={acq['lv2']:.1f} cond={acq['cond']:.1f}")
     print("ARCH Lv3")
     for arch in ARCHES:
         s = out["arches"][3][arch]
         print(f"  {arch:10s} wr={s['wr']:5.1f} act={s['act']:.0f}% stk={s['stk']:.1f} dps={s['melee']:.0f}/{s['module']:.0f}/{s['bg']:.0f}/{s['raid']:.0f}")
+    print("WAVE Lv3")
+    for w in range(1, 16):
+        c = out["wave_curve"][3][w]
+        print(f"  W{w:02d} fail={c['fail']:5.1f} tens={c['tension']:5.2f} leak={c['leak']:.2f} reach={c['reach']}")
     print("MODES Lv3")
     for mode, s in out["modes"][3].items():
         print(f"  {mode:16s} wr={s['wr']:5.1f} gold={s['gold']:.1f} bounty={s['bounty_takes']:.2f}/{s['bounty_kills']:.2f}")
